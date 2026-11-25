@@ -563,7 +563,23 @@ def test_a_knock_makes_a_sleeping_service_look_and_the_letter_goes_out(world):
     assert world.door()[-1] == "006" and world.outbox()[0]["status"] == "sent"
     assert app.state.signer.entry(did)["decision"]["approver"] == "auto"
     assert stranger.get("/").json()["auto"] is True
-    assert stranger.post("/wake").status_code == 405
+
+
+def test_a_push_from_pubsub_wakes_it_too_and_its_body_is_not_read(world):
+    """Google's push to `/wake` on a new draft in the store: a POST with a JSON body, no session, no
+    Origin. It is a knock like the draft window's — the body is never read, junk included."""
+    app, _client = _auto_day(world)
+    did = world.draft("placed while it slept\n")
+    push = TestClient(app, base_url=BASE, follow_redirects=False)
+    r = push.post("/wake", json={"message": {"attributes": {"objectId": "send/drafts/x.json",
+                                                            "eventType": "OBJECT_FINALIZE"},
+                                             "messageId": "1", "publishTime": "2026-11-25T10:00:00Z"},
+                                 "subscription": "projects/p/subscriptions/lxm-mail-sign-wake"})
+    assert r.status_code == 200 and r.json() == {"ok": True} and "set-cookie" not in r.headers
+    assert world.door()[-1] == "006" and world.outbox()[0]["status"] == "sent"
+    assert app.state.signer.entry(did)["decision"]["approver"] == "auto"
+    assert push.post("/wake", content=b"\xff not json", headers={"Content-Type": "application/json"}).status_code == 200
+    assert push.put("/wake").status_code == 405
 
 
 def test_knocks_close_together_are_one_knock(world):

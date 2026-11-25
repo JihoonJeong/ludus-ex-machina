@@ -33,6 +33,13 @@ Automatic sending (JJ, 2026-10-12). With SIGN_AUTO=1 a placed draft that may be 
 by the service itself and goes out; the pages then show what went and carry the button that pauses
 it. `/wake` is how a sleeping service learns there is something to look at.
 
+Who knocks. The draft window knocks after each tool call, but its knock does not reach a sleeping
+instance: on 2026-10-14 nine knocks from it came back refused within 0.3 s, and a draft placed on
+2026-10-23 expired a week later without the service ever waking. A request from outside Render
+wakes it. So the store tells Google of every new draft (a bucket notification to Pub/Sub), and a
+push subscription POSTs to `/wake`. The push's body is not read: it says only that something was
+written, which the store says better.
+
 One line per request on stdout, names only: the page, the draft's id, the decision, the number a
 letter got. Never the letter, the passcode, a cookie, the drop's token or the key.
 """
@@ -71,7 +78,7 @@ from .signer import Busy, Signer
 from .store import BucketDraftStore
 from .vault import SecretVault, VaultError
 
-SERVER_NAME, SERVER_VERSION = "lxm-mail-sign", "0.2.1"
+SERVER_NAME, SERVER_VERSION = "lxm-mail-sign", "0.2.2"
 SESSION_TTL = 3600
 COOKIE = "__Host-sign"
 POST_MAX = 65_536                       # a form here is a button, or two small records and their signatures
@@ -364,8 +371,9 @@ def create_app(env=None, clock=time.time, sleep=asyncio.sleep, bucket=None, vaul
 
     async def wake_up(request: Request) -> Response:
         """Anyone may ask the service to look at the store: the draft window does, after a draft is
-        placed, because a free instance sleeps and nobody is on the page. Asking tells it nothing
-        and makes it do nothing it would not do by itself on its next turn."""
+        placed, because a free instance sleeps and nobody is on the page, and Pub/Sub does, with a
+        POST, when a draft is written to the store. Asking tells it nothing and makes it do nothing
+        it would not do by itself on its next turn. A POST's body is never read."""
         now = clock()
         if now - last_wake[0] >= WAKE_GAP:
             last_wake[0] = now
@@ -767,7 +775,7 @@ and signed and sent after that.</p>{err}<form method="post" action="/login">
         public_url=public_url or None)
     app = Starlette(lifespan=lifespan, routes=[
         Route("/", status, methods=["GET"]),
-        Route("/wake", wake_up, methods=["GET"]),
+        Route("/wake", wake_up, methods=["GET", "POST"]),
         Route("/login", login, methods=["GET", "POST"]),
         Route("/logout", guarded(logout, post=True), methods=["POST"]),
         Route("/outbox", guarded(outbox, post=False), methods=["GET"]),

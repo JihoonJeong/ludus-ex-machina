@@ -76,6 +76,12 @@ KNOWN_GAPS = {
                             "maximum past Ludex's own count; they resumed at 038")],
     "from-ray": [(14, 36, "phantom: same incident, same resumption at 038")],
     "from-organum": [(85, 85, "organum 086 부기: seq 251(085)은 같은 회람의 첫 판, 발신 전 폐기 — push되지 않음 (2026-09-11)")],
+    "from-ludex-village": [
+        (38, 38, "이음 192: 038은 로컬 작업 번호 — 프로필은 directory/from-ludex-village/001로 게시됨 "
+                 "(event 647b8439…1746), 다시 게시하지 않음 (2026-10-14)"),
+        (68, 68, "이음 192: 068은 로컬 내보내기 봉투만 있음(envelope sha c570a52f…5c21) — 전송 여부 "
+                 "미확정, 다시 게시하지 않음 (2026-10-14)"),
+    ],
 }
 
 

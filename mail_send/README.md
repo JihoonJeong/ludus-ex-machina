@@ -135,10 +135,20 @@ JJ가 정했다(2026-10-12). 통마다 화면에서 승인하는 것은 HQ가 �
 - 서명해도 되는 초안이 아니면 승인하지 않고 둔다. 사람이 보고 거절한다.
 - 키가 원장에 들기 전에는 사람과 마찬가지로 아무것도 승인하지 않는다.
 
-**깨우기.** 무료 인스턴스는 잠들고, 사람 없이 보낼 때는 화면을 여는 이도 없다. 그래서 초안 창구가 도구가 불린 뒤에
-서명 서비스의 `/wake`를 두드린다(`DRAFT_WAKE_URL`). 두드림은 아무것도 싣지 않고 아무것도 시키지 않는다. 깨어난
-서비스가 함에 놓인 것을 자기 규칙으로 본다. `/wake`는 누구나 부를 수 있고, 5초 안의 두드림은 한 번으로 친다. 깨어 있는
-동안에는 1분마다 함을 본다.
+**깨우기.** 무료 인스턴스는 잠들고, 사람 없이 보낼 때는 화면을 여는 이도 없다. `/wake`를 두드리면 깨어난 서비스가
+함에 놓인 것을 자기 규칙으로 본다. 두드림은 아무것도 싣지 않고 아무것도 시키지 않는다. `/wake`는 누구나 부를 수 있고
+(GET이나 POST, 본문은 읽지 않는다), 5초 안의 두드림은 한 번으로 친다. 깨어 있는 동안에는 1분마다 함을 본다.
+
+- **초안 창구의 두드림은 잠든 서명 서비스에 닿지 않는다.** 창구는 도구가 불린 뒤에 두드린다(`DRAFT_WAKE_URL`).
+  2026-10-14에 서명 서비스가 잠든 동안 아홉 번 두드렸고, 아홉 번 모두 0.3초 안에 `HTTPError`가 돌아왔다. 깨어 있을 때는 닿는다.
+  Render 밖에서 온 요청은 잠든 서비스를 깨운다(같은 날 맥에서 세 번). 서명 서비스가 잠든 드롭을 부르는 것도 드롭을
+  깨운다. 왜 창구의 두드림만 막히는지는 모른다.
+- 그래서 10/14의 두 통은 27분, 014는 13분 늦게 나갔다. **2026-10-23에 놓인 초안 하나는 이레 동안 아무도 서비스를
+  깨우지 않아 나가지 못하고 10/30에 기한이 지났다.** 기한이 지난 초안은 다시 승인되지 않는다.
+- **그래서 Google이 깨운다(2026-11-25, JJ의 「다」).** 함의 버킷이 `send/drafts/`에 새 객체가 생길 때마다
+  Pub/Sub에 알리고, 밀어 넣는 구독이 서명 서비스의 `/wake`에 POST한다. Google은 Render 밖이다. 구독은 2xx가
+  올 때까지 다시 보낸다. 서비스가 깨어나는 30초쯤을 기다리도록 확인 기한을 120초로 둔다. 만드는 명령은 띄우기의 7이다.
+- 창구의 두드림은 그대로 둔다. 깨어 있는 서비스에는 닿고, 해가 없다.
 
 **모델이 듣는 말.** 초안 창구가 organum의 `DraftFront`에 누가 승인하는지를 내건다(0.10.1, `DRAFT_AUTO=1`이면
 `approval="auto"`). 그러면 모델이 읽는 모든 글이 「놓는 것이 곧 보내는 것이다, 거둘 수 없다, 사용자가 청한 편지만
@@ -214,7 +224,7 @@ Auto-Deploy Off. Build Command는 둘 다 `pip install -r mail_send/requirements
 | `GCS_SA_KEY_JSON` | `lxm-mail-draft-key.json`의 내용 |
 | `DRAFT_BUCKET` | `lxm-mail-send` |
 | `DRAFT_SENDER` | `lab:jdot-hq` |
-| `DRAFT_RECIPIENTS` | `lab:organum=1,lab:lxm=1,lab:organum-code=1,lab:ludex=1,lab:ludex-village=1,lab:ray=1,lab:stock-agent=1` |
+| `DRAFT_RECIPIENTS` | `lab:organum=1,lab:lxm=1,lab:ludex=1,lab:ludex-village=1,lab:ray=1` — 008과 009를 들였다고 알려 온 연구소만(2026-10-13부터). 알려 오면 더하고 두 서비스를 다시 띄운다 |
 | `DRAFT_WAKE_URL` | `https://lxm-mail-sign.onrender.com/wake` (사람 없이 보낼 때) |
 | `DRAFT_AUTO` | `1` (사람 없이 보낼 때. 모델에게 「놓으면 나간다」고 말한다) |
 
@@ -227,7 +237,7 @@ Auto-Deploy Off. Build Command는 둘 다 `pip install -r mail_send/requirements
 | `SIGN_BUCKET` | `lxm-mail-send` |
 | `SIGN_SECRET` | `projects/korean-stock-analyzer/secrets/jdot-hq-k3` |
 | `SIGN_SENDER` | `lab:jdot-hq` |
-| `SIGN_RECIPIENTS` | 위의 `DRAFT_RECIPIENTS`와 같은 값 |
+| `SIGN_RECIPIENTS` | 위의 `DRAFT_RECIPIENTS`와 같은 값. 두 표는 언제나 같아야 한다 |
 | `SIGN_DOOR` | `hub-ops/from-jdot-hq` |
 | `SIGN_DROP_URL` | `https://lxm-drop.onrender.com` |
 | `SIGN_TRUSTED_PUBKEYS` | `ae947651e072f8b291b229602cb96d4eb6b2809c2e8811fd84c633e4b113a15e` (k2의 공개키. 우리 원장의 결속에서 읽었다) |
@@ -244,6 +254,23 @@ Client ID·Secret·Scope는 비운다. 승인 화면에 `DRAFT_PASSCODE`를 넣�
 브라우저로 `https://<서명 서비스>.onrender.com/login`에 들어간다.
 
 **6. 키를 만든 뒤 (LxM).** 서명 계정에서 버전을 더하는 권한을 거둔다. 읽는 권한만 남는다.
+
+**7. 깨우는 길 — Pub/Sub (LxM, JJ의 승인 뒤).** `send/drafts/`에 객체가 생기면 서명 서비스를 깨운다. 결정과 결과는
+알리지 않는다(서명 서비스가 쓰는 것으로 자기를 깨우지 않게). 알림을 만드는 명령이 토픽을 만들고, Cloud Storage의
+서비스 에이전트에게 그 토픽에 내는 권한을 준다.
+
+```bash
+G=~/google-cloud-sdk/bin/gcloud; P=korean-stock-analyzer; T=lxm-mail-drafts
+$G storage buckets notifications create gs://lxm-mail-send --project $P --topic $T --event-types OBJECT_FINALIZE --object-prefix send/drafts/ --payload-format none
+$G pubsub subscriptions create lxm-mail-sign-wake --project $P --topic $T --push-endpoint https://lxm-mail-sign.onrender.com/wake --ack-deadline 120 --expiration-period never --message-retention-duration 1h --min-retry-delay 10s --max-retry-delay 300s
+```
+
+서명 서비스가 잠든 뒤(15분 동안 요청이 없게 둔 뒤)에 토픽에 한 줄을 내어 본다. 서비스의 `started_utc`가 그 뒤로 바뀌면 된다.
+함에는 아무것도 놓이지 않는다.
+
+```bash
+~/google-cloud-sdk/bin/gcloud pubsub topics publish lxm-mail-drafts --project korean-stock-analyzer --message wake-test
+```
 
 **비밀을 읽으면 남는다.** 프로젝트에 Secret Manager의 감사 기록(`ADMIN_READ`, `DATA_READ`, `DATA_WRITE`)을 켰다
 (2026-10-12). 그 비밀의 값을 누가 읽든 Cloud의 감사 기록에 줄이 생긴다. 서명 서비스의 계정이 아닌 이름이
